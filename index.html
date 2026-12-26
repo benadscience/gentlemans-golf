@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gentleman's Golf</title>
+<style>
+html, body { margin: 0; height: 100%; background: #16301f; overflow: hidden; color: #f6efdc; font-family: Georgia, "Times New Roman", serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; display: block; }
+#wait { position: fixed; inset: 0; background: #16301f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 20px; }
+#wait h1 { margin: 0; font-weight: normal; font-size: clamp(32px, 6vw, 64px); }
+#wait p { margin: 0; font-size: 18px; max-width: 34em; line-height: 1.5; }
+#bar { width: min(420px, 70vw); height: 12px; border-radius: 6px; background: #0d2014; overflow: hidden; }
+#bar div { height: 100%; width: 0; background: #f2c14e; border-radius: 6px; }
+#gate { display: none; gap: 10px; }
+#gate input, button { font: inherit; font-size: 18px; border-radius: 10px; border: 0; padding: 12px 16px; }
+#gate input { background: #f6efdc; color: #17301f; width: 220px; }
+button { background: #ff6a45; color: #22100a; cursor: pointer; }
+#news { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: none; align-items: center; gap: 14px; background: #0d2014ee; padding: 10px 10px 10px 18px; border-radius: 14px; font-size: 17px; }
+#news button { padding: 8px 14px; font-size: 16px; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="wait"><h1>Gentleman's Golf</h1><form id="gate"><input id="word" type="password" autocomplete="off" aria-label="Password" placeholder="Password"><button>Play</button></form><div id="bar"><div id="done"></div></div><p id="say">Loading the course</p></div>
+<div id="news"><span>A new version is ready. Reload after your round.</span><button id="again">Reload</button></div>
+<script>
+var G = {"v": "0.27.0-05e88e", "lock": {"salt": "4buC2+e9zwzeBMXu1xW0JQ==", "rounds": 600000, "proof": "d1H35K3E3crkbiU7c3MY1bR86wla1hLCohynQizMrGuJ3hQj/fSW13FqGQ=="}, "bytes": 41716202, "loader": "game/loader-7a2d2bed7524.js", "data": "game/data-f9ef7a2e030d.bin", "framework": "game/framework-aef16de512df.bin", "code": "game/code-4ac705d987a1.bin"};
+var $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
+function stop(words) { wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
+function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
+function fresh(v) { var u = new URL(location.href); u.searchParams.set("v", v); location.replace(u); }
+// what is online now? asked past every cache
+function newest() { return fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.v || G.v; }).catch(function () { return G.v; }); }
+var b64 = function (a) { return btoa(String.fromCharCode.apply(null, new Uint8Array(a))); }, raw = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+var use = function (bytes) { return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["decrypt"]); };
+function open_(key, bytes) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, key, bytes.subarray(12)); }
+function test(bytes) { return use(bytes).then(function (k) { return open_(k, raw(G.lock.proof)).then(function () { return k; }); }); }
+function fromWord(word) { return crypto.subtle.importKey("raw", new TextEncoder().encode(word.trim().toLowerCase()), "PBKDF2", false, ["deriveBits"]).then(function (k) { return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: raw(G.lock.salt), iterations: G.lock.rounds }, k, 256); }); }
+function gate() {
+    return new Promise(function (go) {
+        function ask(words) { $("gate").style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; $("word").focus(); }
+        $("gate").onsubmit = function (e) { e.preventDefault(); say.textContent = "One moment"; fromWord($("word").value).then(function (bits) { return test(new Uint8Array(bits)).then(function (k) { try { localStorage.setItem("golf-key", b64(bits)); } catch (x) { } $("gate").style.display = "none"; $("bar").style.display = "block"; say.textContent = "Loading the course"; go(k); }); }).catch(function () { $("word").value = ""; ask("That isn't the password."); }); };
+        var kept = null; try { kept = localStorage.getItem("golf-key"); } catch (x) { } if (kept) test(raw(kept)).then(go, function () { ask("Type the password you were given."); }); else ask("Type the password you were given.");
+    });
+}
+// the locked files, read with a bar, opened with the key
+function fetchAll(key) {
+    var names = ["data", "framework", "code"], got = 0, all = G.bytes, types = { data: "application/octet-stream", framework: "application/octet-stream", code: "application/octet-stream" };
+    return Promise.all(names.map(function (n) {
+        return fetch(G[n]).then(function (r) {
+            if (!r.ok) throw new Error("a file is missing (" + r.status + ")"); var rd = r.body.getReader(), parts = [], len = 0;
+            return (function more() { return rd.read().then(function (q) { if (q.done) { var a = new Uint8Array(len), at = 0; parts.forEach(function (p) { a.set(p, at); at += p.length; }); return a; } parts.push(q.value); len += q.value.length; got += q.value.length; bar(.8 * Math.min(1, got / all)); return more(); }); })();
+        }).then(function (a) { return open_(key, a); }).then(function (b) { return URL.createObjectURL(new Blob([b], { type: types[n] })); });
+    })).then(function (u) { return { data: u[0], framework: u[1], code: u[2] }; });
+}
+function start(f, from) {
+    return createUnityInstance(canvas, {
+        dataUrl: f.data, frameworkUrl: f.framework, codeUrl: f.code, streamingAssetsUrl: "StreamingAssets", companyName: "Bih Daw Studios", productName: "Gentleman's Golf", productVersion: G.v,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
+        errorHandler: function (e) { return /pointer ?lock|not valid for pointer|exited the lock/i.test(String(e)); }, /* the browser kept the mouse: the game says "Click to play" by itself */
+        showBanner: function (words, kind) { console.log(kind + ": " + words); if (kind === "error") stop(words); }
+    }, function (p) { bar(from + (1 - from) * p); }).then(function (g) { window.golf = g; wait.style.display = "none"; canvas.focus(); });
+}
+canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+if (/Android|iPhone|iPad/i.test(navigator.userAgent)) stop("This game needs a computer with a mouse and a keyboard.");
+else if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with hardware acceleration switched on.");
+else newest().then(function (v) {
+    if (v !== G.v && new URLSearchParams(location.search).get("v") !== v) { fresh(v); return; }      // the browser kept an old page
+    var s = document.createElement("script"); s.src = G.loader;
+    var ready = new Promise(function (ok, no) { s.onload = ok; s.onerror = function () { no(new Error("a file is missing")); }; }); document.head.appendChild(s);
+    return ready.then(function () { return G.lock ? gate().then(fetchAll).then(function (f) { return start(f, .8); }) : start(G, 0); });
+}).catch(function (e) { stop("The game could not start: " + e); });
+// somebody published while you were playing: say so, never interrupt
+setInterval(function () { if (document.hidden) return; newest().then(function (v) { if (v === G.v) return; $("news").style.display = "flex"; $("again").onclick = function () { fresh(v); }; }); }, 60000);
+</script>
+</body>
+</html>
