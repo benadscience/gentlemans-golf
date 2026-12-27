@@ -59,10 +59,19 @@ function start(f, from) {
     return createUnityInstance(canvas, {
         dataUrl: f.data, frameworkUrl: f.framework, codeUrl: f.code, streamingAssetsUrl: "StreamingAssets", companyName: "Bih Daw Studios", productName: "Gentleman's Golf", productVersion: G.v,
         devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
-        errorHandler: function (e) { return /pointer ?lock|not valid for pointer|exited the lock/i.test(String(e)); }, /* the browser kept the mouse: the game says "Click to play" by itself */
+        errorHandler: function (e) { return /pointer|exited the lock/i.test(String(e)); }, /* the browser kept the mouse: the game says "Click to play" by itself */
         showBanner: function (words, kind) { console.log(kind + ": " + words); if (kind === "error") stop(words); }
     }, function (p) { bar(from + (1 - from) * p); }).then(function (g) { window.golf = g; wait.style.display = "none"; canvas.focus(); });
 }
+// asking for a mouse the browser already holds, or asking in vain, is nobody's error
+(function () {
+    var E = Element.prototype, D = Document.prototype, ask = E.requestPointerLock, let_ = D.exitPointerLock, again = 0; if (!ask || E.golfLock) return; E.golfLock = true;
+    E.requestPointerLock = function () {
+        var me = this, how = arguments; clearTimeout(again); if (document.pointerLockElement === me) { again = setTimeout(function () { if (document.pointerLockElement !== me) me.requestPointerLock(); }, 150); return Promise.resolve(); }
+        try { var p = ask.apply(me, how); return p && p.catch ? p.catch(function (e) { console.log("mouse not taken: " + e); }) : p; } catch (e) { console.log("mouse not taken: " + e); return Promise.resolve(); }
+    };
+    if (let_) D.exitPointerLock = function () { clearTimeout(again); return let_.apply(this, arguments); };
+})();
 canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 if (/Android|iPhone|iPad/i.test(navigator.userAgent)) stop("This game needs a computer with a mouse and a keyboard.");
 else if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with hardware acceleration switched on.");
