@@ -26,7 +26,7 @@ button { background: #ff6a45; color: #22100a; cursor: pointer; }
 <div id="wait"><h1>Gentleman's Golf</h1><form id="gate"><input id="word" type="password" autocomplete="off" aria-label="Password" placeholder="Password"><button>Play</button></form><div id="bar"><div id="done"></div></div><p id="say">Loading the course</p></div>
 <div id="news"><span>A new version is ready. Reload after your round.</span><button id="again">Reload</button></div>
 <script>
-var G = {"v": "47-97f5e8", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 56074161, "loader": "game/loader-ae89326f17af.js", "data": "game/data-d58842b0b908.bin", "framework": "game/framework-c55ac4a94f6b.bin", "code": "game/code-657766a10242.bin"};
+var G = {"v": "48-0fcf1c", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 56120693, "loader": "game/loader-359c1469325b.js", "data": "game/data-a50aaa2e0b87.bin", "framework": "game/framework-f4aa9ccdf31b.bin", "code": "game/code-7293a7ff0c82.bin", "shaders": "game/shaders-9fad7fd02f8c.bin"};
 var $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
 function stop(words) { wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
 function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
@@ -63,6 +63,37 @@ function start(f, from) {
         showBanner: function (words, kind) { console.log(kind + ": " + words); if (kind === "error") stop(words); }
     }, function (p) { bar(from + (1 - from) * p); }).then(function (g) { window.golf = g; wait.style.display = "none"; canvas.focus(); });
 }
+// the shaders, put together beside everything else (warm.js). Nothing waits for them, and nothing is lost without them
+// The browser puts a shader together only when it is first drawn, and the picture stands still for that long: five seconds before the first page, more than one at the first tee.
+// So all the game will need are put together beforehand, on a small canvas of our own, while the game is still being fetched. The browser remembers the results, and the game gets them at once.
+// Needs KHR_parallel_shader_compile; without it this would only stop the picture itself, so then nothing happens.
+// all: { text: [sources], list: [[vertex, fragment, [[place, name]...]]...] } in the order in which the game wants them, made by tools/live/shaders.mjs.
+window.golfWarm = function (all, atOnce) {
+    var c = document.createElement("canvas"), gl = c.getContext("webgl2", { antialias: false, depth: false, powerPreference: "high-performance" }), x = gl && gl.getExtension("KHR_parallel_shader_compile"), next = 0, busy = [], done = 0, bad = 0, t0 = performance.now(); c.width = c.height = 4;
+    if (!x) { console.log("shaders: this browser can't do it beforehand"); return; }
+    // exactly what Unity switches on (getEmscriptenSupportedExtensions in its framework.js; compare after an update of Unity): with others the browser takes a program for a different one
+    "ANGLE_instanced_arrays EXT_blend_minmax EXT_disjoint_timer_query EXT_frag_depth EXT_shader_texture_lod EXT_sRGB OES_element_index_uint OES_fbo_render_mipmap OES_standard_derivatives OES_texture_float OES_texture_half_float OES_texture_half_float_linear OES_vertex_array_object WEBGL_color_buffer_float WEBGL_depth_texture WEBGL_draw_buffers EXT_color_buffer_float EXT_conservative_depth EXT_disjoint_timer_query_webgl2 EXT_texture_norm16 NV_shader_noperspective_interpolation WEBGL_clip_cull_distance EXT_clip_control EXT_color_buffer_half_float EXT_depth_clamp EXT_float_blend EXT_polygon_offset_clamp EXT_texture_compression_bptc EXT_texture_compression_rgtc EXT_texture_filter_anisotropic KHR_parallel_shader_compile OES_texture_float_linear WEBGL_blend_func_extended WEBGL_compressed_texture_astc WEBGL_compressed_texture_etc WEBGL_compressed_texture_etc1 WEBGL_compressed_texture_s3tc WEBGL_compressed_texture_s3tc_srgb WEBGL_debug_renderer_info WEBGL_debug_shaders WEBGL_lose_context WEBGL_multi_draw WEBGL_polygon_mode".split(" ").forEach(function (n) { if (n && !/lose_context|debug_shaders/.test(n)) gl.getExtension(n); });
+    function begin(q) {
+        var p = gl.createProgram(), s = [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].map(function (k, i) { var o = gl.createShader(k); gl.shaderSource(o, all.text[q[i]]); gl.compileShader(o); gl.attachShader(p, o); return o; });
+        q[2].forEach(function (b) { gl.bindAttribLocation(p, b[0], b[1]); }); gl.linkProgram(p); busy.push({ p: p, s: s });
+    }
+    (function turn() {
+        if (gl.isContextLost()) return;
+        busy = busy.filter(function (b) {
+            if (!gl.getProgramParameter(b.p, x.COMPLETION_STATUS_KHR)) return true;
+            if (gl.getProgramParameter(b.p, gl.LINK_STATUS)) done++; else bad++;      // asking is what makes the browser keep it
+            b.s.forEach(function (s) { gl.deleteShader(s); }); gl.deleteProgram(b.p); return false;
+        });
+        while (busy.length < (atOnce || 4) && next < all.list.length) begin(all.list[next++]);
+        if (busy.length) { setTimeout(turn, 15); return; }
+        console.log("shaders: " + done + " made ready in " + ((performance.now() - t0) / 1000).toFixed(1) + " s" + (bad ? ", " + bad + " could not be" : "")); var l = gl.getExtension("WEBGL_lose_context"); if (l) l.loseContext();
+    })();
+};
+
+function warm(key) {
+    if (!G.shaders || !window.golfWarm || !window.DecompressionStream) return;
+    fetch(G.shaders).then(function (r) { return r.arrayBuffer(); }).then(function (a) { return key ? open_(key, new Uint8Array(a)) : a; }).then(function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).json(); }).then(function (all) { golfWarm(all); }).catch(function (e) { console.log("shaders: " + e); });
+}
 // asking for a mouse the browser already holds, or asking in vain, is nobody's error
 (function () {
     var E = Element.prototype, D = Document.prototype, ask = E.requestPointerLock, let_ = D.exitPointerLock, again = 0; if (!ask || E.golfLock) return; E.golfLock = true;
@@ -80,7 +111,7 @@ else newest().then(function (v) {
     if (v !== G.v && new URLSearchParams(location.search).get("v") !== v) { fresh(v); return; }      // the browser kept an old page
     var s = document.createElement("script"); s.src = G.loader;
     var ready = new Promise(function (ok, no) { s.onload = ok; s.onerror = function () { no(new Error("a file is missing")); }; }); document.head.appendChild(s);
-    return ready.then(function () { return G.lock ? gate().then(fetchAll).then(function (f) { return start(f, .8); }) : start(G, 0); });
+    return ready.then(function () { return G.lock ? gate().then(function (k) { warm(k); return fetchAll(k); }).then(function (f) { return start(f, .8); }) : (warm(), start(G, 0)); });
 }).catch(function (e) { stop("The game could not start: " + e); });
 // somebody published while you were playing: say so, never interrupt
 setInterval(function () { if (document.hidden) return; newest().then(function (v) { if (v === G.v) return; $("news").style.display = "flex"; $("again").onclick = function () { fresh(v); }; }); }, 60000);
