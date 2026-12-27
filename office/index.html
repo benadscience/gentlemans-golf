@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Virtual office</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@500;700;800&display=swap">
+<style>#door{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#22315c;color:#fff;font:500 17px/1.4 Figtree,system-ui,sans-serif;padding:20px}#door h1{margin:0;font:400 34px/1.1 "Dela Gothic One",Figtree,sans-serif}#door form{display:flex;gap:10px;flex-wrap:wrap}#door input{font:500 18px Figtree,sans-serif;padding:12px 14px;border:0;border-radius:10px;width:min(300px,86vw)}#door button{font:800 18px Figtree,sans-serif;padding:12px 24px;border:0;border-radius:10px;background:#ffb400;color:#14203a;cursor:pointer}#door p{margin:0;min-height:1.4em}#door :focus-visible{outline:3px solid #fff;outline-offset:2px}</style></head><body>
+<main id="door"><h1>Virtual office</h1><form id="f"><input id="pw" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password"><button id="open">Go in</button></form><p id="say" role="status"></p></main>
+<script>
+// Everything in here is locked: office.pack is AES-GCM, opened with the password. pack.py makes it, push-live.py keeps live.bin fresh.
+{ const $ = i => document.getElementById(i), SALT = new TextEncoder().encode('bdw-office-1'), say = t => { $('say').textContent = t; };
+  const LIVE = 'https://api.github.com/repos/benadscience/gentlemans-golf/contents/live.bin?ref=office-live', RAW = 'https://raw.githubusercontent.com/benadscience/gentlemans-golf/office-live/live.bin';
+  const open = async (key, buf) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12)));
+  const keyFrom = async raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  async function derive(pw) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().toLowerCase().replace(/\s+/g, ' ')), 'PBKDF2', false, ['deriveBits']); return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: SALT, iterations: 600000 }, k, 256)); }
+  let pack = null; const load = () => pack ||= fetch('office.pack', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('load'); return r.arrayBuffer(); }).catch(e => { pack = null; throw e; });
+  async function enter(raw) {
+    say('Loading the office'); const buf = await load(), key = await keyFrom(raw); let b; try { b = await open(key, buf); } catch { throw new Error('wrong'); }
+    const n = new DataView(b.buffer).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), at = 4 + n, files = {}, map = {}; let html = '', css = '';
+    for (const [name, [o, len, type]] of Object.entries(H)) { const d = b.subarray(at + o, at + o + len); if (name === 'index.html') html = new TextDecoder().decode(d); else if (name === 'office.css') css = new TextDecoder().decode(d); else { files[name] = URL.createObjectURL(new Blob([d], { type })); if (name.endsWith('.js')) map['office/' + name] = files[name]; } }
+    let tag = '', last = null;
+    window.OFFICE = { files, async live() { let r = await fetch(LIVE, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json', ...(tag && { 'If-None-Match': tag }) } }).catch(() => null); if (r?.status === 304) return last; if (!r?.ok) r = await fetch(RAW + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }); if (!r.ok) throw new Error('live ' + r.status); tag = r.headers.get('etag') || ''; return last = JSON.parse(new TextDecoder().decode(await open(key, await r.arrayBuffer()))); } };
+    const doc = new DOMParser().parseFromString(html, 'text/html'), st = document.createElement('style'); st.textContent = css; document.head.append(st); doc.querySelectorAll('script').forEach(x => x.remove()); document.title = doc.title; document.body.replaceChildren(...doc.body.childNodes);
+    const im = document.createElement('script'); im.type = 'importmap'; im.textContent = JSON.stringify({ imports: map }); document.head.append(im); const m = document.createElement('script'); m.type = 'module'; m.textContent = "import 'office/office.js';"; document.body.append(m);
+  }
+  const hex = a => [...a].map(x => x.toString(16).padStart(2, '0')).join(''), un = s => Uint8Array.from(s.match(/../g), x => parseInt(x, 16)); const keep = { get() { try { return localStorage.getItem('office-key'); } catch { return null; } }, set(v) { try { v ? localStorage.setItem('office-key', v) : localStorage.removeItem('office-key'); } catch { } } };
+  const fail = e => { $('open').disabled = false; if (e.message === 'wrong') { keep.set(''); say('That password doesn’t open the office.'); } else say('The office didn’t load. Check your connection and try again.'); };
+  $('f').onsubmit = async e => { e.preventDefault(); $('open').disabled = true; say('Opening'); try { const raw = await derive($('pw').value); await enter(raw); keep.set(hex(raw)); } catch (x) { fail(x); } };
+  const k = keep.get(); if (k && /^[0-9a-f]{64}$/.test(k)) enter(un(k)).catch(fail); else $('pw').focus();
+}
+</script></body></html>
