@@ -26,7 +26,7 @@ button { background: #ff6a45; color: #22100a; cursor: pointer; }
 <div id="wait"><h1>Gentleman's Golf</h1><form id="gate"><input id="word" type="password" autocomplete="off" aria-label="Password" placeholder="Password"><button>Play</button></form><div id="bar"><div id="done"></div></div><p id="say">Loading the course</p></div>
 <div id="news"><span>A new version is ready. Reload after your round.</span><button id="again">Reload</button></div>
 <script>
-var G = {"v": "52-790f2a", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 60189172, "loader": "game/loader-cf08c2f0a7ef.js", "data": "game/data-d9860a1410a4.bin", "framework": "game/framework-0b10ab5de14e.bin", "code": "game/code-8c98e0a13dc6.bin", "shaders": "game/shaders-0c8ef3d0ae66.bin"};
+var G = {"v": "53-4afa1c", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 60057560, "loader": "game/loader-1f30748c1ffa.js", "data": "game/data-b8a4b672beca.bin", "framework": "game/framework-1f90107376d3.bin", "code": "game/code-f80211f54b5c.bin", "shaders": "game/shaders-0c8ef3d0ae66.bin"};
 var $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
 function stop(words) { wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
 function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
