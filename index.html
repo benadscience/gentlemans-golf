@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="robots" content="noindex">
 <title>Gentleman's Golf</title>
 <style>
 html, body { margin: 0; height: 100%; background: #16301f; overflow: hidden; color: #f6efdc; font-family: Georgia, "Times New Roman", serif; }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; display: block; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #wait { position: fixed; inset: 0; background: #16301f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 20px; }
 #wait h1 { margin: 0; font-weight: normal; font-size: clamp(32px, 6vw, 64px); }
 #wait p { margin: 0; font-size: 18px; max-width: 34em; line-height: 1.5; }
@@ -26,7 +29,8 @@ button { background: #ff6a45; color: #22100a; cursor: pointer; }
 <div id="wait"><h1>Gentleman's Golf</h1><form id="gate"><input id="word" type="password" autocomplete="off" aria-label="Password" placeholder="Password"><button>Play</button></form><div id="bar"><div id="done"></div></div><p id="say">Loading the course</p></div>
 <div id="news"><span>A new version is ready. Reload after your round.</span><button id="again">Reload</button></div>
 <script>
-var G = {"v": "64-ab0d3d", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 63082076, "loader": "game/loader-7a0c825c87ce.js", "data": "game/data-0ae3c43e41a9.bin", "framework": "game/framework-ab962ab690c2.bin", "code": "game/code-1ffe4fc5c3ae.bin", "shaders": "game/shaders-2ba6d28fa0f6.bin"};
+window.golfPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches;      // the game asks the same (fingers.jspre)
+var G = {"v": "67-582473", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 63699335, "loader": "game/loader-fa7dd5d516c0.js", "data": "game/data-421a59547277.bin", "framework": "game/framework-e7794df953e9.bin", "code": "game/code-1c74b66a5701.bin", "shaders": "game/shaders-2ba6d28fa0f6.bin"};
 var $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
 function stop(words) { wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
 function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
@@ -58,7 +62,7 @@ function fetchAll(key) {
 function start(f, from) {
     return createUnityInstance(canvas, {
         dataUrl: f.data, frameworkUrl: f.framework, codeUrl: f.code, streamingAssetsUrl: "StreamingAssets", companyName: "Bih Daw Studios", productName: "Gentleman's Golf", productVersion: G.v,
-        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, window.golfPhone ? 1.6 : 1.25),
         errorHandler: function (e) { return /pointer|exited the lock/i.test(String(e)); }, /* the browser kept the mouse: the game says "Click to play" by itself */
         showBanner: function (words, kind) { console.log(kind + ": " + words); if (kind === "error") stop(words); }
     }, function (p) { bar(from + (1 - from) * p); }).then(function (g) { window.golf = g; wait.style.display = "none"; canvas.focus(); });
@@ -105,8 +109,7 @@ function warm(key) {
 })();
 try { if (window.chrome && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { }); } catch (e) { }      // cash and clothes are kept in this browser: ask it not to tidy them away
 canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-if (/Android|iPhone|iPad/i.test(navigator.userAgent)) stop("This game needs a computer with a mouse and a keyboard.");
-else if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with hardware acceleration switched on.");
+if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with hardware acceleration switched on.");
 else newest().then(function (v) {
     if (v !== G.v && new URLSearchParams(location.search).get("v") !== v) { fresh(v); return; }      // the browser kept an old page
     var s = document.createElement("script"); s.src = G.loader;
