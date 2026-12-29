@@ -30,7 +30,25 @@ button { background: #ff6a45; color: #22100a; cursor: pointer; }
 <div id="news"><span>A new version is ready. Reload after your round.</span><button id="again">Reload</button></div>
 <script>
 window.golfPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches;      // the game asks the same (fingers.jspre)
-var G = {"v": "67-582473", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 63699335, "loader": "game/loader-fa7dd5d516c0.js", "data": "game/data-421a59547277.bin", "framework": "game/framework-e7794df953e9.bin", "code": "game/code-1c74b66a5701.bin", "shaders": "game/shaders-2ba6d28fa0f6.bin"};
+// who draws? Without a graphics card the processor paints every picture, and everything crawls: say how to change that. A chip inside the processor gets no more points than a full HD screen has
+var card = (function () { try { var c = document.createElement("canvas").getContext("webgl2"), e = c.getExtension("WEBGL_debug_renderer_info"), s = String(c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)); var l = c.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return s; } catch (e) { return ""; } })();
+var painted = /SwiftShader|llvmpipe|softpipe|Basic Render/i.test(card), weak = painted || /Intel|UHD|Iris|Radeon\(TM\) (Vega )?\d* ?Graphics|Radeon Graphics|Radeon(\(TM\))? \d{3}M\b/i.test(card) && !/Arc/i.test(card);
+function points() { var most = window.golfPhone ? 1.6 : 1.25, d = Math.min(window.devicePixelRatio || 1, most); if (!window.golfPhone && weak) d = Math.min(d, Math.sqrt((painted ? 5e5 : 2.1e6) / Math.max(1, innerWidth * innerHeight))); return d; }
+function tell(words, button, then) { var d = document.createElement("div"); d.style.cssText = "position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;width:min(620px,90vw);box-sizing:border-box;background:#0d2014f2;color:#f6efdc;padding:14px 18px;border-radius:14px;font-size:17px;line-height:1.4;text-align:center"; d.innerHTML = words + "<br><button style='margin-top:10px;padding:8px 16px;font-size:16px'>" + button + "</button>"; document.body.appendChild(d); d.querySelector("button").onclick = function () { d.remove(); if (then) then(); }; }
+if (painted) tell("This browser isn't using your graphics card, so the game will be very slow. In Chrome, open <b>chrome://settings/system</b>, switch on <b>Use graphics acceleration when available</b> and relaunch.", "Play anyway");
+// a laptop often has two chips, and Windows gives the browser the weak one; no page may choose. Slow on the weak one: say where to change it, once
+function watch() {
+    var known = 0; try { known = localStorage.getItem("golf-chip"); } catch (e) { } if (known || painted || !weak || window.golfPhone || !/Windows/.test(navigator.userAgent)) return;
+    var all = [], last = 0, bad = 0, from = performance.now() + 15000;
+    requestAnimationFrame(function look(now) {
+        if (document.hidden || now < from) { last = 0; all = []; } else { if (last) all.push(now - last); last = now; }
+        if (all.length >= 90) { all.sort(function (a, b) { return a - b; }); bad = all[45] > 26 ? bad + 1 : 0; all = []; last = 0; }      // the middle one of 90: under 38 a second
+        if (bad < 2) { requestAnimationFrame(look); return; }
+        if (document.exitPointerLock) document.exitPointerLock();
+        tell("The game runs slowly on this chip: <b>" + (card.replace(/^ANGLE \([^,]*, */, "").split(/ \(0x| Direct3D|,/)[0] || "built-in graphics").replace(/[<>&]/g, "") + "</b>. If your laptop also has a GeForce or Radeon card, plug in the charger, open <b>Windows Settings, System, Display, Graphics</b>, choose this browser, <b>Options, High performance</b>, then close and reopen the browser.", "Got it", function () { try { localStorage.setItem("golf-chip", "1"); } catch (e) { } canvas.focus(); });
+    });
+}
+var G = {"v": "68-a055bf", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 63707727, "loader": "game/loader-bd87c2c9741d.js", "data": "game/data-70892139ae1f.bin", "framework": "game/framework-405db8349742.bin", "code": "game/code-54e1e25b939d.bin", "shaders": "game/shaders-2ba6d28fa0f6.bin"};
 var $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
 function stop(words) { wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
 function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
@@ -62,10 +80,10 @@ function fetchAll(key) {
 function start(f, from) {
     return createUnityInstance(canvas, {
         dataUrl: f.data, frameworkUrl: f.framework, codeUrl: f.code, streamingAssetsUrl: "StreamingAssets", companyName: "Bih Daw Studios", productName: "Gentleman's Golf", productVersion: G.v,
-        devicePixelRatio: Math.min(window.devicePixelRatio || 1, window.golfPhone ? 1.6 : 1.25),
+        devicePixelRatio: points(),
         errorHandler: function (e) { return /pointer|exited the lock/i.test(String(e)); }, /* the browser kept the mouse: the game says "Click to play" by itself */
         showBanner: function (words, kind) { console.log(kind + ": " + words); if (kind === "error") stop(words); }
-    }, function (p) { bar(from + (1 - from) * p); }).then(function (g) { window.golf = g; wait.style.display = "none"; canvas.focus(); });
+    }, function (p) { bar(from + (1 - from) * p); }).then(function (g) { window.golf = g; wait.style.display = "none"; canvas.focus(); watch(); });
 }
 // the shaders, put together beside everything else (warm.js). Nothing waits for them, and nothing is lost without them
 // The browser puts a shader together only when it is first drawn, and the picture stands still for that long: five seconds before the first page, more than one at the first tee.
