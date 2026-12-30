@@ -9,18 +9,21 @@
 <meta name="robots" content="noindex">
 <title>Gentleman's Golf</title>
 <style>
-html, body { margin: 0; height: 100%; background: #16301f; overflow: hidden; color: #f6efdc; font-family: Georgia, "Times New Roman", serif; }
+html, body { margin: 0; height: 100%; background: #0b110d; overflow: hidden; color: #f6efdc; font-family: Georgia, "Times New Roman", serif; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#wait { position: fixed; inset: 0; background: #16301f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 20px; }
-#wait h1 { margin: 0; font-weight: normal; font-size: clamp(32px, 6vw, 64px); }
-#wait p { margin: 0; font-size: 18px; max-width: 34em; line-height: 1.5; }
-#bar { width: min(420px, 70vw); height: 12px; border-radius: 6px; background: #0d2014; overflow: hidden; }
-#bar div { height: 100%; width: 0; background: #f2c14e; border-radius: 6px; }
+#wait { position: fixed; inset: 0; background: #0b110d; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 20px; }
+#wait h1 { margin: 0; font-weight: normal; font-size: clamp(32px, 6vw, 60px); letter-spacing: .01em; }
+#wait p, #news, .note { font-family: system-ui, sans-serif; }
+#wait p { margin: 0; font-size: 16px; color: #d9d3c2; max-width: 34em; line-height: 1.5; }
+#bar { width: min(420px, 70vw); height: 4px; border-radius: 2px; background: #ffffff1c; overflow: hidden; }
+#bar div { height: 100%; width: 0; background: linear-gradient(90deg, #a98338, #e8c06e); border-radius: 2px; transition: width .25s; }
 #gate { display: none; gap: 10px; }
-#gate input, button { font: inherit; font-size: 18px; border-radius: 10px; border: 0; padding: 12px 16px; }
-#gate input { background: #f6efdc; color: #17301f; width: 220px; }
-button { background: #ff6a45; color: #22100a; cursor: pointer; }
-#news { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: none; align-items: center; gap: 14px; background: #0d2014ee; padding: 10px 10px 10px 18px; border-radius: 14px; font-size: 17px; }
+#gate input, button { font: 17px system-ui, sans-serif; border-radius: 12px; border: 0; padding: 12px 16px; }
+#gate input { background: #ffffff10; color: #f6efdc; width: 220px; box-shadow: inset 0 0 0 1px #ffffff38; outline: none; }
+#gate input:focus { box-shadow: inset 0 0 0 1px #e8c06e; }
+button { background: #e8c06e; color: #1c180a; cursor: pointer; }
+button:hover { background: #f3d18a; }
+#news { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: none; align-items: center; gap: 14px; background: #0b110df0; border: 1px solid #ffffff22; padding: 10px 10px 10px 18px; border-radius: 14px; font-size: 17px; }
 #news button { padding: 8px 14px; font-size: 16px; }
 </style>
 </head>
@@ -34,7 +37,7 @@ window.golfPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navi
 var card = (function () { try { var c = document.createElement("canvas").getContext("webgl2"), e = c.getExtension("WEBGL_debug_renderer_info"), s = String(c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)); var l = c.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return s; } catch (e) { return ""; } })();
 var painted = /SwiftShader|llvmpipe|softpipe|Basic Render/i.test(card), weak = painted || /Intel|UHD|Iris|Radeon\(TM\) (Vega )?\d* ?Graphics|Radeon Graphics|Radeon(\(TM\))? \d{3}M\b/i.test(card) && !/Arc/i.test(card);
 function points() { var most = window.golfPhone ? 1.6 : 1.25, d = Math.min(window.devicePixelRatio || 1, most); if (!window.golfPhone && weak) d = Math.min(d, Math.sqrt((painted ? 5e5 : 2.1e6) / Math.max(1, innerWidth * innerHeight))); return d; }
-function tell(words, button, then) { var d = document.createElement("div"); d.style.cssText = "position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;width:min(620px,90vw);box-sizing:border-box;background:#0d2014f2;color:#f6efdc;padding:14px 18px;border-radius:14px;font-size:17px;line-height:1.4;text-align:center"; d.innerHTML = words + "<br><button style='margin-top:10px;padding:8px 16px;font-size:16px'>" + button + "</button>"; document.body.appendChild(d); d.querySelector("button").onclick = function () { d.remove(); if (then) then(); }; }
+function tell(words, button, then) { var d = document.createElement("div"); d.style.cssText = "position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:9;width:min(620px,90vw);box-sizing:border-box;background:#0b110df2;border:1px solid #ffffff22;color:#f6efdc;padding:14px 18px;border-radius:14px;font:16px/1.45 system-ui,sans-serif;text-align:center"; d.innerHTML = words + "<br><button style='margin-top:10px;padding:8px 16px;font-size:16px'>" + button + "</button>"; document.body.appendChild(d); d.querySelector("button").onclick = function () { d.remove(); if (then) then(); }; }
 if (painted) tell("This browser isn't using your graphics card, so the game will be very slow. In Chrome, open <b>chrome://settings/system</b>, switch on <b>Use graphics acceleration when available</b> and relaunch.", "Play anyway");
 // a laptop often has two chips, and Windows gives the browser the weak one; no page may choose. Slow on the weak one: say where to change it, once
 function watch() {
@@ -48,9 +51,9 @@ function watch() {
         tell("The game runs slowly on this chip: <b>" + (card.replace(/^ANGLE \([^,]*, */, "").split(/ \(0x| Direct3D|,/)[0] || "built-in graphics").replace(/[<>&]/g, "") + "</b>. If your laptop also has a GeForce or Radeon card, plug in the charger, open <b>Windows Settings, System, Display, Graphics</b>, choose this browser, <b>Options, High performance</b>, then close and reopen the browser.", "Got it", function () { try { localStorage.setItem("golf-chip", "1"); } catch (e) { } canvas.focus(); });
     });
 }
-var G = {"v": "75-f85daa", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 63717795, "loader": "game/loader-c4cf442f863d.js", "data": "game/data-5374d2738ca8.bin", "framework": "game/framework-6544a1736158.bin", "code": "game/code-1e18ceb80e2e.bin", "shaders": "game/shaders-2ba6d28fa0f6.bin"};
-var $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
-function stop(words) { wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
+var G = {"v": "79-fd82e4", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 67049754, "loader": "game/loader-284236a95bdd.js", "data": "game/data-0aed72262ef2.bin", "framework": "game/framework-78b232da5d72.bin", "code": "game/code-db92193e89ba.bin", "shaders": "game/shaders-0632cb6b44b3.bin"};
+var shown = false, $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
+function stop(words) { shown = true; wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
 function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
 function fresh(v) { var u = new URL(location.href); u.searchParams.set("v", v); location.replace(u); }
 // what is online now? asked past every cache
@@ -77,13 +80,15 @@ function fetchAll(key) {
         }).then(function (a) { return open_(key, a); }).then(function (b) { return URL.createObjectURL(new Blob([b], { type: types[n] })); });
     })).then(function (u) { return { data: u[0], framework: u[1], code: u[2] }; });
 }
+// the game says when there is something to see (GwShown), or it is taken away after a while
+window.golfShown = function () { if (shown) return; shown = true; wait.style.display = "none"; };
 function start(f, from) {
     return createUnityInstance(canvas, {
         dataUrl: f.data, frameworkUrl: f.framework, codeUrl: f.code, streamingAssetsUrl: "StreamingAssets", companyName: "Bih Daw Studios", productName: "Gentleman's Golf", productVersion: G.v,
         devicePixelRatio: points(),
         errorHandler: function (e) { return /pointer|exited the lock/i.test(String(e)); }, /* the browser kept the mouse: the game says "Click to play" by itself */
         showBanner: function (words, kind) { console.log(kind + ": " + words); if (kind === "error") stop(words); }
-    }, function (p) { bar(from + (1 - from) * p); }).then(function (g) { window.golf = g; wait.style.display = "none"; canvas.focus(); watch(); });
+    }, function (p) { bar(from + (1 - from) * p); }).then(function (g) { window.golf = g; $("done").style.width = "100%"; setTimeout(golfShown, 20000); canvas.focus(); watch(); });
 }
 // the shaders, put together beside everything else (warm.js). Nothing waits for them, and nothing is lost without them
 // The browser puts a shader together only when it is first drawn, and the picture stands still for that long: five seconds before the first page, more than one at the first tee.
@@ -127,12 +132,16 @@ function warm(key) {
 })();
 try { if (window.chrome && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { }); } catch (e) { }      // cash and clothes are kept in this browser: ask it not to tidy them away
 canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with hardware acceleration switched on.");
+// two tabs would write over each other's cash and clothes: the newest one plays, the other one says where the game went on
+var where = new URLSearchParams(location.search), moved = where.has("elsewhere"); if (moved) { where.delete("elsewhere"); history.replaceState(null, "", location.pathname + (where.toString() ? "?" + where : "")); }
+function one() { if (!navigator.locks) return; return new Promise(function (go) { navigator.locks.request("golf-" + (where.get("save") || where.get("as") || ""), { steal: true }, function () { go(); return new Promise(function () { }); }).catch(function () { var u = new URL(location.href); u.searchParams.set("elsewhere", "1"); location.replace(u); go(); }); }); }
+if (moved) { stop("The game goes on in your other tab."); var here = document.createElement("button"); here.textContent = "Play here instead"; here.onclick = function () { location.reload(); }; document.getElementById("wait").appendChild(here); }
+else if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with hardware acceleration switched on.");
 else newest().then(function (v) {
     if (v !== G.v && new URLSearchParams(location.search).get("v") !== v) { fresh(v); return; }      // the browser kept an old page
     var s = document.createElement("script"); s.src = G.loader;
     var ready = new Promise(function (ok, no) { s.onload = ok; s.onerror = function () { no(new Error("a file is missing")); }; }); document.head.appendChild(s);
-    return ready.then(function () { return G.lock ? gate().then(function (k) { warm(k); return fetchAll(k); }).then(function (f) { return start(f, .8); }) : (warm(), start(G, 0)); });
+    return ready.then(one).then(function () { return G.lock ? gate().then(function (k) { warm(k); return fetchAll(k); }).then(function (f) { return start(f, .8); }) : (warm(), start(G, 0)); });
 }).catch(function (e) { stop("The game could not start: " + e); });
 // somebody published while you were playing: say so, never interrupt
 setInterval(function () { if (document.hidden) return; newest().then(function (v) { if (v === G.v) return; $("news").style.display = "flex"; $("again").onclick = function () { fresh(v); }; }); }, 60000);
