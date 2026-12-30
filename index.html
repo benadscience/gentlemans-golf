@@ -51,7 +51,7 @@ function watch() {
         tell("The game runs slowly on this chip: <b>" + (card.replace(/^ANGLE \([^,]*, */, "").split(/ \(0x| Direct3D|,/)[0] || "built-in graphics").replace(/[<>&]/g, "") + "</b>. If your laptop also has a GeForce or Radeon card, plug in the charger, open <b>Windows Settings, System, Display, Graphics</b>, choose this browser, <b>Options, High performance</b>, then close and reopen the browser.", "Got it", function () { try { localStorage.setItem("golf-chip", "1"); } catch (e) { } canvas.focus(); });
     });
 }
-var G = {"v": "81-8969f2", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 67093930, "loader": "game/loader-c2e20c600453.js", "data": "game/data-6530b20d94a3.bin", "framework": "game/framework-f3ded10ebb36.bin", "code": "game/code-c3135f7448f3.bin", "shaders": "game/shaders-54f5a6f65346.bin"};
+var G = {"v": "83-47bf0a", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 67072637, "loader": "game/loader-56682b19c3c6.js", "data": "game/data-536d59999b49.bin", "framework": "game/framework-815619485413.bin", "code": "game/code-8d1b8d53f353.bin", "shaders": "game/shaders-853a9230651c.bin"};
 var shown = false, $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
 function stop(words) { shown = true; wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
 function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
@@ -134,7 +134,7 @@ try { if (window.chrome && navigator.storage && navigator.storage.persist) navig
 canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 // two tabs would write over each other's cash and clothes: the newest one plays, the other one says where the game went on
 var where = new URLSearchParams(location.search), moved = where.has("elsewhere"); if (moved) { where.delete("elsewhere"); history.replaceState(null, "", location.pathname + (where.toString() ? "?" + where : "")); }
-function one() { if (!navigator.locks) return; return new Promise(function (go) { navigator.locks.request("golf-" + (where.get("save") || where.get("as") || ""), { steal: true }, function () { go(); return new Promise(function () { }); }).catch(function () { var u = new URL(location.href); u.searchParams.set("elsewhere", "1"); location.replace(u); go(); }); }); }
+function one() { if (!navigator.locks) return; return new Promise(function (go) { navigator.locks.request("golf-" + (where.get("save") || where.get("as") || ""), { steal: true }, function () { go(); return new Promise(function () { }); }).catch(function (e) { if (!e || e.name !== "AbortError") { go(); return; } /* no locks to be had here: play on without */ var u = new URL(location.href); u.searchParams.set("elsewhere", "1"); location.replace(u); go(); }); }); }
 if (moved) { stop("The game goes on in your other tab."); var here = document.createElement("button"); here.textContent = "Play here instead"; here.onclick = function () { location.reload(); }; document.getElementById("wait").appendChild(here); }
 else if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with hardware acceleration switched on.");
 else newest().then(function (v) {
