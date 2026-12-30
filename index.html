@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex">
 <title>Gentleman's Golf</title>
 <style>
-html, body { margin: 0; height: 100%; background: #0b110d; overflow: hidden; color: #f6efdc; font-family: Georgia, "Times New Roman", serif; }
+html, body { margin: 0; height: 100%; background: #0b110d; overflow: hidden; overscroll-behavior: none; color: #f6efdc; font-family: Georgia, "Times New Roman", serif; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #wait { position: fixed; inset: 0; background: #0b110d; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 20px; }
 #wait h1 { margin: 0; font-weight: normal; font-size: clamp(32px, 6vw, 60px); letter-spacing: .01em; }
@@ -51,7 +51,7 @@ function watch() {
         tell("The game runs slowly on this chip: <b>" + (card.replace(/^ANGLE \([^,]*, */, "").split(/ \(0x| Direct3D|,/)[0] || "built-in graphics").replace(/[<>&]/g, "") + "</b>. If your laptop also has a GeForce or Radeon card, plug in the charger, open <b>Windows Settings, System, Display, Graphics</b>, choose this browser, <b>Options, High performance</b>, then close and reopen the browser.", "Got it", function () { try { localStorage.setItem("golf-chip", "1"); } catch (e) { } canvas.focus(); });
     });
 }
-var G = {"v": "86-457e22", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 68377974, "loader": "game/loader-037ab8c2f326.js", "data": "game/data-886a06d1863e.bin", "framework": "game/framework-bc6f8183a2d1.bin", "code": "game/code-78172ec78c62.bin", "shaders": "game/shaders-e7cee6df1051.bin"};
+var G = {"v": "86.1-457e22", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 68377974, "loader": "game/loader-037ab8c2f326.js", "data": "game/data-886a06d1863e.bin", "framework": "game/framework-bc6f8183a2d1.bin", "code": "game/code-78172ec78c62.bin", "shaders": "game/shaders-e7cee6df1051.bin"};
 var shown = false, $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
 function stop(words) { shown = true; wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
 function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
@@ -121,6 +121,40 @@ function warm(key) {
     if (!G.shaders || !window.golfWarm || !window.DecompressionStream) return;
     fetch(G.shaders).then(function (r) { return r.arrayBuffer(); }).then(function (a) { return key ? open_(key, new Uint8Array(a)) : a; }).then(function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).json(); }).then(function (all) { golfWarm(all); }).catch(function (e) { console.log("shaders: " + e); });
 }
+// Macs, Safari and Firefox. Unity unpacks sounds over 128 KB at once only where it finds window.chrome; elsewhere each gets a player of the browser's own, which Safari
+// refuses to start outside a click, and nobody asks again: the music and the radio stayed silent. Said to be Chrome they are unpacked as in Chrome. Nothing else asks for it
+var chromium = !!window.chrome; if (!chromium) try { window.chrome = {}; } catch (e) { }
+(function () {
+    // Safari hands out the clipboard and the mouse only inside a click. The game answers a frame later, but a timer started in the click counts as the click for a second
+    var clip = navigator.clipboard, wait = null, held = 0, was = false;
+    if (!chromium && clip && clip.writeText) {
+        var write = clip.writeText.bind(clip);
+        clip.writeText = function (t) { return write(t).catch(function () { return new Promise(function (ok, no) { var mine = wait = { t: t, ok: ok, no: no }; setTimeout(function () { if (wait === mine) { wait = null; no(new Error("not copied")); } }, 800); }); }); };
+        window.golfCopyNow = function () { var w = wait; if (!w) return false; wait = null; write(w.t).then(w.ok, w.no); return true; };
+    }
+    function after(e) {
+        if (chromium || e.type === "keydown" && (e.repeat || e.code !== "Enter" && e.code !== "NumpadEnter")) return;
+        var until = performance.now() + 700, copied = false, asked = false;
+        (function look() {
+            if (!copied && window.golfCopyNow) copied = golfCopyNow();
+            if (!asked && window.golfWish && !document.pointerLockElement && document.hasFocus()) { asked = true; canvas.requestPointerLock(); }
+            if (performance.now() < until) setTimeout(look, 40);
+        })();
+    }
+    window.addEventListener("mouseup", after, true); window.addEventListener("keydown", after, true);
+    // Safari tells the game about Escape as well as taking the mouse away, and both at once cancel out: the game goes by the mouse, as in Chrome
+    document.addEventListener("pointerlockchange", function () { if (was && !document.pointerLockElement) held = performance.now(); was = !!document.pointerLockElement; });
+    if (!chromium) ["keydown", "keyup"].forEach(function (n) { window.addEventListener(n, function (e) { if (e.key === "Escape" && (document.pointerLockElement || held && performance.now() - held < 250)) e.stopImmediatePropagation(); }, true); });
+    // While Cmd is held a Mac tells no browser that another key was let go, and whoever brushed Cmd walked on by himself: once Cmd is up, all keys are. With the mouse taken, Cmd with a letter opens nothing (Cmd+R still loads again)
+    if (!/Mac/.test(navigator.platform || "")) return;
+    var down = {}, other = function (e) { return e.code && !/^(Meta|Shift|Control|Alt|Caps)/.test(e.code); };
+    window.addEventListener("keydown", function (e) { if (!other(e)) return; down[e.code] = { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which, location: e.location, at: e.target }; if (e.metaKey && document.pointerLockElement && e.code !== "KeyR") e.preventDefault(); }, true);
+    window.addEventListener("keyup", function (e) {
+        if (other(e)) { delete down[e.code]; return; } if (e.key !== "Meta") return; var all = down; down = {};
+        Object.keys(all).forEach(function (c) { var k = all[c], at = k.at && k.at.isConnected ? k.at : window; delete k.at; k.bubbles = k.cancelable = true; at.dispatchEvent(new KeyboardEvent("keyup", k)); });
+    }, true);
+    window.addEventListener("blur", function () { down = {}; });
+})();
 // asking for a mouse the browser already holds, or asking in vain, is nobody's error
 (function () {
     var E = Element.prototype, D = Document.prototype, ask = E.requestPointerLock, let_ = D.exitPointerLock, again = 0; if (!ask || E.golfLock) return; E.golfLock = true;
@@ -130,13 +164,13 @@ function warm(key) {
     };
     if (let_) D.exitPointerLock = function () { clearTimeout(again); return let_.apply(this, arguments); };
 })();
-try { if (window.chrome && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { }); } catch (e) { }      // cash and clothes are kept in this browser: ask it not to tidy them away
+try { if (chromium && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { }); } catch (e) { }      // cash and clothes are kept in this browser: ask it not to tidy them away
 canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 // two tabs would write over each other's cash and clothes: the newest one plays, the other one says where the game went on
 var where = new URLSearchParams(location.search), moved = where.has("elsewhere"); if (moved) { where.delete("elsewhere"); history.replaceState(null, "", location.pathname + (where.toString() ? "?" + where : "")); }
 function one() { if (!navigator.locks) return; return new Promise(function (go) { navigator.locks.request("golf-" + (where.get("save") || where.get("as") || ""), { steal: true }, function () { go(); return new Promise(function () { }); }).catch(function (e) { if (!e || e.name !== "AbortError") { go(); return; } /* no locks to be had here: play on without */ var u = new URL(location.href); u.searchParams.set("elsewhere", "1"); location.replace(u); go(); }); }); }
 if (moved) { stop("The game goes on in your other tab."); var here = document.createElement("button"); here.textContent = "Play here instead"; here.onclick = function () { location.reload(); }; document.getElementById("wait").appendChild(here); }
-else if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with hardware acceleration switched on.");
+else if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge, Firefox or Safari, with hardware acceleration switched on.");
 else newest().then(function (v) {
     if (v !== G.v && new URLSearchParams(location.search).get("v") !== v) { fresh(v); return; }      // the browser kept an old page
     var s = document.createElement("script"); s.src = G.loader;
