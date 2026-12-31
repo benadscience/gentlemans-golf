@@ -53,7 +53,7 @@ function watch() {
         tell("The game runs slowly on this chip: <b>" + (card.replace(/^ANGLE \([^,]*, */, "").split(/ \(0x| Direct3D|,/)[0] || "built-in graphics").replace(/[<>&]/g, "") + "</b>. If your laptop also has a GeForce or Radeon card, plug in the charger, open <b>Windows Settings, System, Display, Graphics</b>, choose this browser, <b>Options, High performance</b>, then close and reopen the browser.", "Got it", function () { try { localStorage.setItem("golf-chip", "1"); } catch (e) { } canvas.focus(); });
     });
 }
-var G = {"v": "87-ccec73", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 68379790, "loader": "game/loader-54da92d2fb3b.js", "data": "game/data-537d6eb7f063.bin", "framework": "game/framework-4e574842780a.bin", "code": "game/code-46d06a09eedd.bin", "shaders": "game/shaders-e7cee6df1051.bin"};
+var G = {"v": "88-444873", "lock": {"salt": "jVAJmlJTarlZltNQOlUz6A==", "rounds": 600000, "proof": "LngnkQGSkfEIfwoAS13/ru7yQRilqirTkZwa1mseaHzkzSWy/HL4Cljf7A=="}, "bytes": 68388628, "loader": "game/loader-05fbe7dd9c1b.js", "data": "game/data-024b3ff0d0df.bin", "framework": "game/framework-8f91839fe0af.bin", "code": "game/code-6640710f7afd.bin", "shaders": "game/shaders-e7cee6df1051.bin"};
 var shown = false, $ = function (i) { return document.getElementById(i); }, canvas = $("game"), wait = $("wait"), say = $("say");
 function stop(words) { shown = true; wait.style.display = "flex"; $("bar").style.display = "none"; say.textContent = words; }
 function bar(p) { $("done").style.width = Math.round(p * 100) + "%"; if (p >= .9) say.textContent = "Mowing the greens"; }
